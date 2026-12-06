@@ -53,8 +53,8 @@ export default function AppShell() {
           ))}
         </nav>
         <div className="sidebar-footer" data-testid="system-status">
-          <span className="status-dot" />
-          <div><strong>{health.loading ? "Checking backend" : health.error ? "Backend offline" : "Backend online"}</strong><small>Partly simulated</small></div>
+          <span className={`status-dot${backendProblem ? " offline" : ""}`} data-testid="system-status-dot" />
+          <div><strong>{health.loading ? "Checking backend" : health.error ? "Backend offline" : backendProblem ? "Backend degraded" : "Backend online"}</strong><small>Partly simulated</small></div>
         </div>
         <button className="collapse-button" onClick={() => setCollapsed(!collapsed)} aria-label="Toggle sidebar" data-testid="sidebar-toggle"><ChevronLeft size={18} /></button>
       </aside>

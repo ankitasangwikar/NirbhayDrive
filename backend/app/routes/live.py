@@ -17,6 +17,8 @@ async def event_stream(request: Request, heartbeat: float = HEARTBEAT_SECONDS):
         while not await request.is_disconnected():
             try:
                 event = await asyncio.wait_for(queue.get(), timeout=heartbeat)
+                if event is None:
+                    break
                 yield format_sse(event)
             except asyncio.TimeoutError:
                 yield ": heartbeat\n\n"

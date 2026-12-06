@@ -27,6 +27,7 @@ body{background:var(--bg);color:var(--tx)}
 .nav-item.active svg{color:var(--cyan);filter:drop-shadow(0 0 5px rgba(34,211,238,.7))}
 .sidebar-footer{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px}
 .status-dot{background:var(--green);box-shadow:0 0 0 4px rgba(16,217,160,.15),0 0 10px var(--green)}
+.status-dot.offline{background:var(--red,#ef4444);box-shadow:0 0 0 4px rgba(239,68,68,.15),0 0 10px var(--red,#ef4444)}
 .collapse-button{background:#0d1a3a;border-color:var(--line);color:var(--tx-2);box-shadow:0 4px 10px rgba(0,0,0,.5)}
 
 /* topbar */
