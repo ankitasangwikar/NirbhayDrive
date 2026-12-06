@@ -1,0 +1,9 @@
+{
+  "_about": "DEMO rules for samples/highway_720p.mp4 to exercise every lane-usage rule on real footage: lane 1 closed to heavy vehicles, a works zone at the bottom of lane 2, and lane 4 pinned to the opposite of its real traffic direction (so its real traffic shows as wrong-way). Not realistic road rules.",
+  "frame_size": [1280, 720],
+  "heavy_vehicles": {"classes": ["truck", "bus"], "restricted_lanes": [1], "confirm_seconds": 1.0},
+  "wrong_direction": {"enabled": true, "fixed_directions": {"4": "toward_camera"}},
+  "prohibited_regions": [
+    {"id": "works-zone-lane2", "polygon": [[433, 450], [568, 450], [582, 720], [318, 720]], "classes": null}
+  ]
+}
