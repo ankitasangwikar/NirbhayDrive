@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAlerts } from "@/data/alertStore";
+import { useApi } from "@/hooks/useApi";
+import { getHealth } from "@/services/trafficService";
+import { SimBanner } from "@/components/common/Phase2Kit";
 import { AlertTriangle, BarChart3, Bell, ChevronLeft, FileText, LayoutDashboard, Menu, Radar, ShieldAlert, Siren, Video, X } from "lucide-react";
 
 const navigation = [
@@ -18,6 +21,8 @@ export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const unreadCount = useAlerts().filter((a) => !a.read && !a.dismissed).length;
+  const health = useApi(getHealth, []);
+  const backendProblem = health.error || (health.data && health.data.database !== "connected" ? "The backend database is disconnected." : null);
   const current = navigation.find((item) => item.path === location.pathname)?.label || "Command Centre";
 
   return (
@@ -39,7 +44,7 @@ export default function AppShell() {
         </nav>
         <div className="sidebar-footer" data-testid="system-status">
           <span className="status-dot" />
-          <div><strong>System online</strong><small>Simulation mode active</small></div>
+          <div><strong>{health.loading ? "Checking backend" : health.error ? "Backend offline" : "Backend online"}</strong><small>Partly simulated</small></div>
         </div>
         <button className="collapse-button" onClick={() => setCollapsed(!collapsed)} aria-label="Toggle sidebar" data-testid="sidebar-toggle"><ChevronLeft size={18} /></button>
       </aside>
@@ -50,12 +55,12 @@ export default function AppShell() {
             <div><p data-testid="page-breadcrumb">COMMAND CENTRE / PHASE 2</p><h1 data-testid="page-title">{current}</h1></div>
           </div>
           <div className="topbar-actions">
-            <span className="simulation-pill" data-testid="simulation-environment-status"><i /> SIMULATION DEMO</span>
+            <span className="simulation-pill" data-testid="simulation-environment-status"><i /> PARTLY SIMULATED</span>
             <Link to="/safety-alerts" className="icon-button" aria-label="Open safety alerts" data-testid="notifications-button"><Bell size={19} />{unreadCount > 0 && <span data-testid="notification-count">{unreadCount}</span>}</Link>
             <div className="operator" data-testid="operator-profile"><span>SR</span><div><strong>Commander S. Rathore</strong><small>Sector 04 Operator</small></div></div>
           </div>
         </header>
-        <main className="main-content" data-testid="page-content"><Outlet /></main>
+        <main className="main-content" data-testid="page-content">{backendProblem && <SimBanner testId="backend-status-banner">{backendProblem} Live data may be unavailable.</SimBanner>}<Outlet /></main>
       </div>
     </div>
   );

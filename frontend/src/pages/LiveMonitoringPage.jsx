@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Camera, CircleDot, Radio, ScanLine } from "lucide-react";
-import { cameras, detectionEvents } from "@/data/mockTrafficData";
+import { Camera, CircleDot, Radio, RotateCw, ScanLine } from "lucide-react";
+import { cameras } from "@/data/mockTrafficData";
+import { reconnectLive, useLiveEvents } from "@/hooks/useLiveEvents";
 import { PanelHeader, StatusBadge } from "@/components/common/StatusBadge";
 
 const sceneLayouts = {
@@ -35,10 +36,11 @@ const sceneLayouts = {
 
 export default function LiveMonitoringPage() {
   const [activeCamera, setActiveCamera] = useState(cameras[0]);
+  const { status, events } = useLiveEvents();
   const layout = sceneLayouts[activeCamera.id];
   return (
     <div className="page-stack page-enter">
-      <section className="monitor-header" data-testid="monitoring-demo-notice"><div><p className="eyebrow">SIMULATED SENSOR ENVIRONMENT</p><h2>Traffic monitoring demonstration</h2><p>Static test scene with positioned detection overlays. No live camera or AI processing is connected.</p></div><div className="camera-health" data-testid="camera-status"><span /><div><strong>{activeCamera.status}</strong><small>Simulated 29.8 FPS</small></div></div></section>
+      <section className="monitor-header" data-testid="monitoring-demo-notice"><div><p className="eyebrow">SIMULATED SENSOR ENVIRONMENT</p><h2>Traffic monitoring demonstration</h2><p>The camera scene, overlays, FPS and lane telemetry are simulated. Only the detection events panel shows live backend events.</p></div><div className="camera-health" data-testid="camera-status"><span /><div><strong>{activeCamera.status}</strong><small>Simulated 29.8 FPS</small></div></div></section>
       <div className="camera-tabs" role="tablist" data-testid="camera-selector">{cameras.map((camera) => <button key={camera.id} className={camera.id === activeCamera.id ? "active" : ""} onClick={() => setActiveCamera(camera)} data-testid={`camera-select-${camera.id.toLowerCase()}`}><Camera size={16} /><span><strong>{camera.id}</strong><small>{camera.name}</small></span></button>)}</div>
       <section className="monitor-grid">
         <div className="camera-stage" data-testid="traffic-camera-stage">
@@ -49,7 +51,7 @@ export default function LiveMonitoringPage() {
           {layout.boxes.map((box) => <div key={box.id} className={`detection-box ${box.className}`} style={box.style} data-testid={`detection-${box.id}`}><span>{box.id}</span><small>{box.label}</small>{box.className === "box-critical" && <b>VIOLATION DETECTED</b>}</div>)}
           <div className="demo-watermark" data-testid="simulation-disclaimer"><ScanLine size={15} /> SIMULATION ONLY · NO LIVE AI/CV</div>
         </div>
-        <aside className="event-panel panel" data-testid="detection-events-panel"><PanelHeader eyebrow="SIMULATED STREAM" title="Detection events" /><div className="event-summary"><div><span>Tracked</span><strong>18</strong></div><div><span>Lane load</span><strong>72%</strong></div></div><div className="event-feed">{detectionEvents.map((event) => <div className="event-item" key={event.id} data-testid={`detection-event-${event.id}`}><CircleDot size={15} /><div><strong>{event.vehicle}</strong><p>{event.label}</p><small>{event.id} · {event.time}</small></div><StatusBadge value={event.severity} testId={`event-severity-${event.id}`} /></div>)}</div></aside>
+        <aside className="event-panel panel" data-testid="detection-events-panel"><PanelHeader eyebrow="LIVE BACKEND EVENTS" title="Detection events" /><div className="event-summary"><div><span>Events</span><strong data-testid="live-event-count">{events.length}</strong></div><div><span>Stream</span><strong data-testid="live-stream-status">{status}</strong></div></div><div className="event-feed">{events.length === 0 && <div className="empty-state" role="status" data-testid="live-events-empty"><strong>{status === "live" ? "Waiting for events" : status === "offline" ? "Event stream offline" : "Connecting to event stream…"}</strong><p>{status === "live" ? "Events appear as the backend receives detections, incidents, risk results and alerts." : "The browser retries automatically."}</p>{status === "offline" && <button className="ghost-action btn-reset" style={{ margin: "10px auto 0" }} onClick={reconnectLive} data-testid="live-events-retry-button"><RotateCw size={14} /> Reconnect</button>}</div>}{events.map((event) => <div className="event-item" key={event.id} data-testid={`detection-event-${event.id}`}><CircleDot size={15} /><div><strong>{event.vehicle}</strong><p>{event.label}</p><small>{event.id} · {event.time}</small></div><StatusBadge value={event.severity} testId={`event-severity-${event.id}`} /></div>)}</div></aside>
       </section>
       <section className="telemetry-strip" data-testid="lane-telemetry"><div><span>Camera location</span><strong>{activeCamera.location}</strong></div><div><span>Lane 1 occupancy</span><strong>64%</strong></div><div><span>Lane 2 occupancy</span><strong>78%</strong></div><div><span>Lane 3 occupancy</span><strong>51%</strong></div><div><span>Average speed</span><strong>68 km/h</strong></div></section>
     </div>

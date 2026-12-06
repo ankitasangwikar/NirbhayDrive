@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { BellRing, CheckCheck, Eye, EyeOff, Link2, RotateCcw, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import { alertActions, useAlerts } from "@/data/alertStore";
+import { alertActions, useAlerts, useAlertsStatus } from "@/data/alertStore";
+import { DataState } from "@/components/common/DataState";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Modal, SimBanner } from "@/components/common/Phase2Kit";
 
@@ -10,6 +11,7 @@ const readStates = ["All", "Unread", "Read"];
 
 export default function SafetyAlertsPage() {
   const alerts = useAlerts();
+  const alertStatus = useAlertsStatus();
   const [search, setSearch] = useState("");
   const [severity, setSeverity] = useState("All Severities");
   const [readState, setReadState] = useState("All");
@@ -32,13 +34,15 @@ export default function SafetyAlertsPage() {
   return (
     <div className="page-stack page-enter">
       <section className="page-intro" data-testid="safety-alerts-introduction">
-        <div><p className="eyebrow">ALERT MANAGEMENT · SIMULATED</p><h2>Safety alerts</h2><p>Triage, acknowledge, and dismiss alerts raised from simulated incidents.</p></div>
+        <div><p className="eyebrow">ALERT MANAGEMENT</p><h2>Safety alerts</h2><p>Triage, acknowledge, and dismiss alerts raised from risk assessments.</p></div>
         <div className="intro-actions">
           {dismissedCount > 0 && <button className="ghost-action" onClick={alertActions.restoreDismissed} data-testid="restore-dismissed-button"><RotateCcw size={15} /> Restore {dismissedCount} dismissed</button>}
           <button className="primary-action btn-reset" onClick={alertActions.markAllRead} disabled={unread === 0} data-testid="mark-all-read-button"><CheckCheck size={16} /> Mark all read</button>
         </div>
       </section>
-      <SimBanner testId="alerts-simulation-banner">Alerts are generated from simulated incidents. Status changes apply to this browser session only.</SimBanner>
+      <SimBanner testId="alerts-simulation-banner">Alerts come from the backend risk engine. Mark read acknowledges and Dismiss resolves the alert; both are saved. Restore only re-shows dismissed alerts in this browser.</SimBanner>
+
+      {alertStatus.actionError && <div className="toast-note" role="alert" data-testid="alert-action-error">{alertStatus.actionError}</div>}
 
       <section className="alert-summary" data-testid="alert-summary">
         <div className="alert-total"><BellRing size={20} /><div><strong data-testid="unread-alert-count">{unread}</strong><span>unread of {visible.length}</span></div></div>
@@ -54,6 +58,7 @@ export default function SafetyAlertsPage() {
       </section>
 
       <section className="alert-list" data-testid="alert-list">
+        <DataState loading={!alertStatus.loaded && !alertStatus.error} error={alertStatus.loaded ? null : alertStatus.error} onRetry={alertActions.reload} empty={alertStatus.loaded && alerts.length === 0} emptyTitle="No alerts yet" emptyText="Alerts appear when a risk assessment crosses the alert threshold." testId="alerts">
         {filtered.map((a) => (
           <article key={a.id} className={`alert-card sev-${a.severity.toLowerCase()} ${a.read ? "is-read" : "is-unread"}`} data-testid={`alert-card-${a.id}`}>
             <div className="alert-card-main">
@@ -70,13 +75,15 @@ export default function SafetyAlertsPage() {
           </article>
         ))}
         {filtered.length === 0 && <div className="empty-state panel" data-testid="no-alerts-message"><EyeOff size={28} /><strong>No alerts match</strong><p>Adjust filters, or restore dismissed alerts.</p></div>}
+        </DataState>
       </section>
 
       {selected && (
         <Modal title={selected.title} eyebrow={`ALERT ${selected.id}`} onClose={() => setSelectedId(null)} testId="alert-details-modal" closeTestId="close-alert-modal">
           <div className={`modal-alert sev-banner-${selected.severity.toLowerCase()}`}><span>Severity</span><strong>{selected.severity}</strong><span className={`read-chip ${selected.read ? "" : "unread"}`} data-testid="modal-alert-read">{selected.read ? "Read" : "Unread"}</span></div>
           <p className="modal-desc" data-testid="alert-modal-description">{selected.description}</p>
-          <div className="incident-grid">{[["Alert ID", selected.id], ["Location", selected.location], ["Timestamp", selected.timestamp], ["Related incident", selected.incidentId], ["Status", selected.read ? "Read" : "Unread"], ["Source", "Simulated"]].map(([l, v]) => <div key={l}><span>{l}</span><strong>{v}</strong></div>)}</div>
+          <p className="modal-desc" data-testid="alert-modal-recommended">Recommended action: {selected.recommended}</p>
+          <div className="incident-grid">{[["Alert ID", selected.id], ["Location", selected.location], ["Timestamp", selected.timestamp], ["Related incident", selected.incidentId], ["Status", selected.status], ["Source", selected.source]].map(([l, v]) => <div key={l}><span>{l}</span><strong>{v}</strong></div>)}</div>
           <div className="modal-footer">
             <Link to={`/incident-reports?incident=${selected.incidentId}`} className="primary-action" data-testid="alert-open-incident-link" onClick={() => setSelectedId(null)}>Open {selected.incidentId}</Link>
             <button className="ghost-action" onClick={() => { alertActions.dismiss(selected.id); setSelectedId(null); }} data-testid="alert-modal-dismiss">Dismiss alert</button>

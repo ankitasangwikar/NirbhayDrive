@@ -1,23 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, FileText, Printer, Search, SlidersHorizontal } from "lucide-react";
-import { incidentReports } from "@/data/mockTrafficData";
+import { INCIDENT_TYPE_LABELS, NOT_RECORDED, getIncidentDetail, listIncidents } from "@/services/trafficService";
+import { useApi } from "@/hooks/useApi";
+import { DataState } from "@/components/common/DataState";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { Modal, SimBanner } from "@/components/common/Phase2Kit";
 import { EvidenceFrame } from "@/components/common/TrafficScene";
 
-const opts = (label, key) => [label, ...new Set(incidentReports.map((r) => r[key]))];
-const typeOpts = opts("All Types", "type");
-const catOpts = opts("All Categories", "category");
-const sevOpts = ["All Severities", "Critical", "High", "Medium", "Low"];
+const typeOpts = ["All Types", ...Object.values(INCIDENT_TYPE_LABELS)];
+const catOpts = ["All Categories", NOT_RECORDED];
+const sevOpts = ["All Severities", "Critical", "High", "Medium", "Low", "Unassessed"];
 const statOpts = ["All Statuses", "Flagged", "Under Review", "Resolved", "Dismissed"];
 const columns = [["id", "Incident ID"], ["vehicleId", "Vehicle ID"], ["category", "Category"], ["type", "Violation"], ["location", "Location"], ["timestamp", "Timestamp"], ["severity", "Severity"], ["status", "Status"]];
-const sevRank = { Critical: 4, High: 3, Medium: 2, Low: 1 };
+const sevRank = { Critical: 4, High: 3, Medium: 2, Low: 1, Unassessed: 0 };
 
 const csvCell = (v) => `"${String(v).replaceAll('"', '""')}"`;
 const exportCsv = (rows) => {
   const head = ["Incident ID", "Vehicle ID", "Vehicle Category", "Violation Type", "Location", "Timestamp", "Severity", "Status", "Risk Score", "Speed (km/h)", "Lane Movement", "Risk Explanation"];
-  const body = rows.map((r) => [r.id, r.vehicleId, r.category, r.type, r.location, r.timestamp, r.severity, r.status, r.riskScore, r.speed, r.lane, r.riskExplanation]);
+  const body = rows.map((r) => [r.id, r.vehicleId, r.category, r.type, r.location, r.timestamp, r.severity, r.status, r.riskScore ?? "", r.speed, r.lane, r.riskExplanation || ""]);
   const csv = [head, ...body].map((line) => line.map(csvCell).join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
@@ -27,11 +28,16 @@ const exportCsv = (rows) => {
 
 export default function IncidentReportsPage() {
   const [params, setParams] = useSearchParams();
+  const { data, loading, error, reload } = useApi(() => listIncidents({ limit: 200 }), []);
+  const incidentReports = useMemo(() => data?.items || [], [data]);
+  const incidentId = params.get("incident");
+  const detail = useApi(() => (incidentId ? getIncidentDetail(incidentId) : Promise.resolve(null)), [incidentId]);
   const [search, setSearch] = useState(""); const [type, setType] = useState(typeOpts[0]); const [category, setCategory] = useState(catOpts[0]);
   const [severity, setSeverity] = useState(sevOpts[0]); const [status, setStatus] = useState(statOpts[0]);
   const [sort, setSort] = useState({ key: "timestamp", direction: "desc" });
   const [notice, setNotice] = useState("");
-  const selected = incidentReports.find((r) => r.id === params.get("incident"));
+  const selected = detail.data?.incident;
+  const assessment = detail.data?.assessment;
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return incidentReports.filter((r) =>
@@ -42,7 +48,7 @@ export default function IncidentReportsPage() {
       const av = sort.key === "severity" ? sevRank[a.severity] : a[sort.key], bv = sort.key === "severity" ? sevRank[b.severity] : b[sort.key];
       return (typeof av === "number" ? av - bv : String(av).localeCompare(String(bv))) * (sort.direction === "asc" ? 1 : -1);
     });
-  }, [search, type, category, severity, status, sort]);
+  }, [incidentReports, search, type, category, severity, status, sort]);
   useEffect(() => { if (!notice) return undefined; const t = setTimeout(() => setNotice(""), 4000); return () => clearTimeout(t); }, [notice]);
   const toggle = (key) => setSort((c) => ({ key, direction: c.key === key && c.direction === "asc" ? "desc" : "asc" }));
   const SortIcon = ({ k }) => (sort.key !== k ? <ArrowUpDown size={13} /> : sort.direction === "asc" ? <ArrowUp size={13} /> : <ArrowDown size={13} />);
@@ -53,13 +59,13 @@ export default function IncidentReportsPage() {
   return (
     <div className="page-stack page-enter">
       <section className="page-intro" data-testid="incident-reports-introduction">
-        <div><p className="eyebrow">INVESTIGATION · SIMULATED</p><h2>Incident reports</h2><p>Review evidence placeholders and risk explanations; print or export reports.</p></div>
+        <div><p className="eyebrow">INVESTIGATION</p><h2>Incident reports</h2><p>Review evidence placeholders and risk explanations; print or export reports.</p></div>
         <div className="intro-actions">
-          <div className="result-count" data-testid="report-result-count"><strong>{filtered.length}</strong><span>of {incidentReports.length} reports</span></div>
+          <div className="result-count" data-testid="report-result-count"><strong>{filtered.length}</strong><span>of {data?.total ?? 0} reports</span></div>
           <button className="primary-action btn-reset" onClick={doExport} disabled={!filtered.length} data-testid="export-csv-button"><Download size={16} /> Export CSV</button>
         </div>
       </section>
-      <SimBanner testId="reports-simulation-banner">Reports use simulated incidents. Evidence frames are placeholders and no real camera footage exists.</SimBanner>
+      <SimBanner testId="reports-simulation-banner">Incident data comes from the backend. Evidence frames are SIMULATED placeholders; no real camera footage is attached.</SimBanner>
       {notice && <div className="toast-note" role="status" data-testid="export-notice">{notice}</div>}
 
       <section className="filter-bar wrap" data-testid="report-filters">
@@ -73,6 +79,7 @@ export default function IncidentReportsPage() {
       </section>
 
       <section className="panel violation-table-panel" data-testid="incident-report-table">
+        <DataState loading={loading} error={error} onRetry={reload} empty={incidentReports.length === 0} emptyTitle="No incidents recorded yet" emptyText="Reports appear here once incidents are created in the backend." testId="reports">
         <div className="table-scroll"><table><thead><tr>{columns.map(([k, l]) => <th key={k}><button onClick={() => toggle(k)} data-testid={`report-sort-${k.toLowerCase()}`}>{l}<SortIcon k={k} /></button></th>)}<th>Report</th></tr></thead>
           <tbody>{filtered.map((r) => (
             <tr key={r.id} data-testid={`report-row-${r.id}`}>
@@ -81,21 +88,26 @@ export default function IncidentReportsPage() {
               <td><button className="inspect-button" onClick={() => setParams({ incident: r.id })} aria-label={`Open report ${r.id}`} data-testid={`report-open-${r.id}`}><FileText size={16} /></button></td>
             </tr>))}</tbody></table></div>
         {filtered.length === 0 && <div className="empty-state" data-testid="no-reports-message"><Search size={28} /><strong>No matching reports</strong><p>Adjust the search or filters.</p></div>}
+        </DataState>
       </section>
 
-      {selected && (
-        <Modal wide title={`Incident report ${selected.id}`} eyebrow="INCIDENT INVESTIGATION REPORT" onClose={() => setParams({})} testId="incident-report-modal" closeTestId="close-report-modal">
+      {incidentId && (
+        <Modal wide title={`Incident report ${incidentId}`} eyebrow="INCIDENT INVESTIGATION REPORT" onClose={() => setParams({})} testId="incident-report-modal" closeTestId="close-report-modal">
+          <DataState loading={detail.loading} error={detail.error} onRetry={detail.reload} testId="report-detail">
+          {selected && <>
           <div className="print-report" data-testid="printable-report">
-            <div className="print-head"><div><strong>NIRBHAY DRIVE · Incident Report</strong><small>SIMULATED DEMONSTRATION DATA · NOT AN OFFICIAL RECORD</small></div><div className="print-badges"><StatusBadge value={selected.severity} testId="report-modal-severity" /><StatusBadge value={selected.status} testId="report-modal-status" /></div></div>
-            <div className="report-hero"><div><span>Risk score (simulated)</span><strong data-testid="report-risk-score">{selected.riskScore}/100</strong></div><StatusBadge value={selected.severity} /></div>
-            <div className="incident-grid">{[["Incident ID", selected.id], ["Vehicle ID", selected.vehicleId], ["Vehicle category", selected.category], ["Violation type", selected.type], ["Location", selected.location], ["Timestamp", selected.timestamp], ["Severity", selected.severity], ["Incident status", selected.status], ["Recorded speed", `${selected.speed} km/h`], ["Lane movement", selected.lane], ["Coordinates", selected.coordinates], ["Evidence frame", selected.evidence.frameId]].map(([l, v]) => <div key={l} data-testid={`report-field-${l.toLowerCase().replaceAll(" ", "-")}`}><span>{l}</span><strong>{v}</strong></div>)}</div>
+            <div className="print-head"><div><strong>NIRBHAY DRIVE · Incident Report</strong><small>EVIDENCE FRAMES SIMULATED · NOT AN OFFICIAL RECORD</small></div><div className="print-badges"><StatusBadge value={selected.severity} testId="report-modal-severity" /><StatusBadge value={selected.status} testId="report-modal-status" /></div></div>
+            <div className="report-hero"><div><span>Risk score</span><strong data-testid="report-risk-score">{selected.riskLabel}</strong></div><StatusBadge value={selected.severity} /></div>
+            <div className="incident-grid">{[["Incident ID", selected.id], ["Vehicle ID", selected.vehicleId], ["Vehicle category", selected.category], ["Violation type", selected.type], ["Location", selected.location], ["Timestamp", selected.timestamp], ["Severity", selected.severity], ["Incident status", selected.status], ["Recorded speed", selected.speed], ["Lane movement", selected.lane], ["Coordinates", selected.coordinates], ["Evidence frame", selected.evidence.frameId]].map(([l, v]) => <div key={l} data-testid={`report-field-${l.toLowerCase().replaceAll(" ", "-")}`}><span>{l}</span><strong>{v}</strong></div>)}</div>
             <div className="evidence-wrap" data-testid="report-evidence-placeholder"><EvidenceFrame image={selected.evidence.image} frameId={selected.evidence.frameId} /></div>
-            <div className="risk-explain-block" data-testid="report-risk-explanation"><h3>Risk explanation</h3><ul>{selected.riskFactors.map((f) => <li key={f}>{f}</li>)}</ul></div>
+            <div className="risk-explain-block" data-testid="report-risk-explanation"><h3>Risk explanation</h3>{assessment ? <><p>{assessment.explanation}</p><ul>{[...assessment.factors, ...assessment.recommendations.map((r) => `Recommendation: ${r}`)].map((f) => <li key={f}>{f}</li>)}</ul></> : <p data-testid="report-no-assessment">No risk assessment has been recorded for this incident yet.</p>}</div>
           </div>
           <div className="modal-footer no-print">
             <button className="primary-action btn-reset" onClick={() => window.print()} data-testid="print-report-button"><Printer size={16} /> Print report</button>
-            <button className="ghost-action" onClick={() => exportCsv([selected])} data-testid="export-single-csv-button"><Download size={15} /> Export this incident</button>
+            <button className="ghost-action" onClick={() => exportCsv([{ ...selected, riskExplanation: assessment?.explanation }])} data-testid="export-single-csv-button"><Download size={15} /> Export this incident</button>
           </div>
+          </>}
+          </DataState>
         </Modal>
       )}
     </div>
