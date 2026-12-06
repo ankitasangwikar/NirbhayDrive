@@ -1,0 +1,28 @@
+{
+  "_about": "NIRBHAY DRIVE improper lane usage rules - one rule set for every video. Lane ids are numbered 1..N left to right as drawn on the video. Region polygons use frame_size coordinates and are scaled to each video.",
+  "frame_size": [1280, 720],
+  "heavy_vehicles": {
+    "_about": "Heavy vehicles may not stay in these lanes (e.g. overtaking lanes).",
+    "classes": ["truck", "bus"],
+    "restricted_lanes": [2, 3],
+    "confirm_seconds": 1.0
+  },
+  "wrong_direction": {
+    "_about": "Each lane's direction is learned from its traffic (one vote per vehicle). fixed_directions optionally pins a lane, e.g. {\"1\": \"toward_camera\"}.",
+    "enabled": true,
+    "learn_min_tracks": 3,
+    "majority": 0.8,
+    "window_seconds": 1.0,
+    "min_speed": 0.5,
+    "confirm_seconds": 0.5,
+    "fixed_directions": {}
+  },
+  "prohibited_regions": [],
+  "region_confirm_frames": 5,
+  "evidence": {
+    "enabled": true,
+    "crop_scale": 2.5,
+    "dedupe_seconds": 2.0,
+    "dedupe_iou": 0.3
+  }
+}
