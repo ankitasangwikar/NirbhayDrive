@@ -1,0 +1,55 @@
+{
+  "summary": "Runtime check of 2 fixes on the TEMP stack (frontend 127.0.0.1:5000, backend 127.0.0.1:8002, DB nirbhay_runtime_test), using Playwright on the real UI. No app files changed. ISSUE 2 (Overview live refresh): ALL PASS. ISSUE 1 (backend recovery): the frontend logic PASSES, but only when the backend process actually exits. FINDING: `/tmp/nd/backend_ctl.sh stop` (SIGTERM) does NOT stop the backend while the browser holds the SSE stream open. Uvicorn sits in 'Waiting for connections to close' forever. The listening socket is closed, so /api/health is refused, but the SSE connection to the old process stays alive. The UI therefore shows 'Backend online' with no banner indefinitely, with 0 health requests seen over 37s (reproduced on / and /violations). To test the frontend fix I followed the SIGTERM with SIGINT ('CTRL+C to force quit', which uvicorn's own log suggests), which made the process exit for real.",
+  "issue_1_results": {
+    "raw_stop_script_with_browser_open": "FAIL (environment/backend): backend_ctl.sh stop left the uvicorn process alive (pgrep showed 1-2 processes) because the SSE generator never ends on shutdown. After 12s+25s the UI still showed 'Backend online', banner=0, and no /api/health requests were made. Also, `start` binds a NEW process while the old one still serves the browser's SSE, so live events from the new process never reach the open page until the old one dies.",
+    "overview_cycle_with_real_exit": "PASS: 'Backend offline' plus backend-status-banner ('Cannot reach the backend Live data may be unavailable.') appeared 2.0s after stop. It stayed offline for 25s+ with health polls at +1.1s, +11.1s, +21.1s (10s interval). After start, it was back to 'Backend online' with the banner removed 1.5s later, with no reload.",
+    "violations_cycle_with_real_exit": "PASS: same timings (offline after 2.0s; polls at 1.1/11.1/21.1s; recovery 1.5s after start).",
+    "no_checking_flicker": "PASS: a MutationObserver on the status text saw only 'Backend online' -> 'Backend offline' -> 'Backend online'. 'Checking backend' never appeared while the backend was down. EventSource reconnect attempts (9 per cycle) did not cause flicker."
+  },
+  "issue_2_results": {
+    "initial": "Vehicles 5 (5 detections), Incidents 5 (5 open), High-Risk 4 (3 critical), Road risk MEDIUM 59/100, 5 recent rows, distribution 5 detections (Cars 40/Trucks 20/Buses 20/Moto 20)",
+    "a_detection": "PASS: POST detection TEST-LIVE-1 bus -> card went 5->6 and distribution went to 6 (Buses 20%->33%) in 1.03s, with 1 summary request",
+    "b_incident": "PASS: Total Incidents 5->6 (6 open) in 1.23s. New inc_76942cf4e57c4f54 appeared at the top of recent-violations-panel as UNASSESSED",
+    "c_risk_assess": "PASS: assessment CRITICAL 75 (alert created) -> High-Risk 4->5 (4 critical), road risk 59 -> 61.7/100 MEDIUM, top row severity became CRITICAL, in 1.23s",
+    "no_loading_flash": "PASS: the MutationObserver saw no [data-testid$=-loading] or -error element, and the stat cards were never missing during any refresh",
+    "burst": "PASS: 5 detections sent in 0.09s -> exactly 1 GET /api/analytics/summary (card 6->11)",
+    "duplicate_listeners": "PASS: after 8 route changes (Overview/Violations/Live Monitoring), one detection triggered exactly 1 summary request. Only 1 /api/live/events request in the whole session before the outage",
+    "violations_unsubscribed": "PASS: a detection sent while on /violations triggered 0 summary requests",
+    "failure_safety": "PASS: detection sent, then backend killed inside the 1s debounce. The refresh fired (1 summary request) and failed silently; cards (13 vehicles / 6 incidents), 5 rows and the distribution stayed visible with no error panels. After restart, the next detection updated the card 13->15 in 1.22s. SSE total was 3 requests (1 initial plus reconnects after the outage)"
+  },
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "/api/live/events (app/routes/live.py event_stream) + uvicorn shutdown", "issue": "On SIGTERM, uvicorn waits forever for the open SSE connection because event_stream only exits on client disconnect. The process never exits, health is refused while SSE stays up, and the frontend never notices the outage. A new process can bind the port while the old one still holds clients, which splits live events. Fix: end the SSE generator on app shutdown (e.g. a shutdown asyncio.Event set in lifespan/broker.close() that pushes a sentinel to subscriber queues), and/or run uvicorn with --timeout-graceful-shutdown N. Have backend_ctl.sh wait or escalate to SIGINT/SIGKILL.", "priority": "HIGH"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "AppShell health detection", "issue": "Health is only rechecked when the SSE status changes or while already in error. If the API becomes unreachable but the SSE socket stays open (graceful-shutdown hang above, or a proxy keeping SSE alive), the shell shows 'Backend online' forever. Consider a slow background health poll (e.g. 30-60s) even when healthy.", "affected_selectors": ["[data-testid=system-status]", "[data-testid=backend-status-banner]"]},
+      {"flow": "Overview after reconnect", "issue": "Overview does not refresh when the SSE stream reconnects ('live' again). Events missed during the outage (e.g. TEST-LIVE-F1) are only shown after the next new event. Consider calling refresh() when the stream status goes offline->live.", "affected_selectors": ["[data-testid=stat-total-vehicles]"]}
+    ],
+    "design_issues": [
+      {"screen": "Sidebar footer system-status", "issues": ["The .status-dot is always green (App.css/theme.css), even when it reads 'Backend offline'. It should turn red/amber when offline."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Make the backend SSE stream end on app shutdown (shutdown event/sentinel in broker) or set --timeout-graceful-shutdown so SIGTERM really stops the backend when clients are connected",
+    "Optional: background health poll even while healthy, so an API outage with an open SSE socket is still detected",
+    "Optional: refresh Overview when the SSE status changes from offline to live",
+    "Make the status-dot colour follow health state (red/amber when offline)"
+  ],
+  "critical_code_review_comments": [
+    "live.py event_stream: `while not await request.is_disconnected()` with a 15s heartbeat never checks for server shutdown, which blocks graceful shutdown indefinitely",
+    "useApi: a quiet refresh that fails leaves stale data with no indication. That is fine per spec, but there is no 'last updated' or stale marker",
+    "AppShell: the status-dot has no state class"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not in scope", "frontend": "Issue 2: 8/8 PASS; Issue 1: 3/3 PASS with real process exit, but FAIL with the provided stop script while a browser is connected"},
+  "seed_data_creation": "Created 10 TEST-LIVE-* detections, incident inc_76942cf4e57c4f54, assessment risk_7557faf67a58402c and alert alr_50761eb7b10c40db in nirbhay_runtime_test. All were deleted afterwards by exact id with pymongo; the DB is back to 5 detections / 5 incidents. Existing data was not changed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "No local python playwright; the browser_automation tool runs in the same container and can call subprocess. To really stop the temp backend with a browser connected: run backend_ctl.sh stop, then subprocess.run(['pkill','-INT','-f','uvicorn app.main:app --host 127.0.0.1 --port 8002']). Use list args, because a sh -c string containing the pattern gets matched by pkill/pgrep itself. There are no DELETE endpoints for detections/incidents, so clean up by id via pymongo. Backend is left RUNNING (single process).",
+  "rca of the issue": "Raw stop failure: uvicorn 0.25 graceful shutdown waits for all connections. The SSE StreamingResponse generator only exits when the client disconnects, so with a browser open the process never exits. The socket stays open, EventSource never errors, streamStatus never changes, and AppShell never rechecks health. Reproduce: open the UI, run backend_ctl.sh stop, then `pgrep -f 'port 8002'` still shows the process and backend2.log shows 'Waiting for connections to close'."
+}
