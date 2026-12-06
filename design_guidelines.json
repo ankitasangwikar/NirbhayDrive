@@ -1,0 +1,375 @@
+{
+  "project_name": "NIRBHAY DRIVE – Phase 1 Core Frontend Dashboard",
+  "app_type": "dashboard",
+  "design_archetype": "The Performance Pro meets Tactical Mission Control",
+  "persona_summary": "E1 Creative Designer tailoring an authoritative, mission-critical road safety and traffic intelligence dashboard. Dark navy command sidebar paired with crisp light-neutral content, precise cyan/blue HUD telemetry indicators, and high-visibility amber/red safety triggers.",
+  "theme": {
+    "default_mode": "light_content_with_dark_sidebar",
+    "sidebar_surface": "navy_command",
+    "content_surface": "light_neutral",
+    "description": "Dark navy command-center sidebar (#0B132B / #1C2541), light neutral workspace background (#F4F6F9 / #F8FAFC) for high data density, readability, and all-day operator eye comfort."
+  },
+  "typography": {
+    "font_family_primary": "IBM Plex Sans, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif",
+    "font_family_mono": "JetBrains Mono, Menlo, Monaco, Consolas, Courier New, monospace",
+    "hierarchy": {
+      "h1": "text-2xl sm:text-3xl font-bold tracking-tight text-slate-900",
+      "h2": "text-xl sm:text-2xl font-semibold tracking-tight text-slate-800",
+      "h3": "text-lg sm:text-xl font-semibold text-slate-800",
+      "h4": "text-sm sm:text-base font-semibold text-slate-700",
+      "body": "text-sm font-normal text-slate-600 leading-relaxed",
+      "caption": "text-xs font-medium text-slate-500 tracking-wide",
+      "badge": "text-xs font-semibold tracking-wider uppercase font-mono",
+      "metric_value": "text-2xl sm:text-3xl font-bold font-mono tracking-tight text-slate-900"
+    },
+    "guidelines": "Never use Inter for primary headings. Use crisp IBM Plex Sans / system sans with JetBrains Mono for telemetry figures, timestamps, vehicle plates, and incident IDs."
+  },
+  "colors": {
+    "sidebar": {
+      "bg": "#0A1128",
+      "bg_active": "#1C2541",
+      "bg_hover": "#131C38",
+      "border": "#1E2A4A",
+      "text_primary": "#F1F5F9",
+      "text_muted": "#8B9BB4",
+      "accent_active": "#00B4D8"
+    },
+    "content": {
+      "page_bg": "#F4F6FA",
+      "card_bg": "#FFFFFF",
+      "card_border": "#E2E8F0",
+      "card_hover_border": "#CBD5E1",
+      "text_primary": "#0F172A",
+      "text_secondary": "#475569",
+      "text_muted": "#64748B"
+    },
+    "accents": {
+      "primary_blue": "#0077B6",
+      "electric_cyan": "#00B4D8",
+      "soft_cyan_bg": "#E0F2FE",
+      "navy_dark": "#0A1128",
+      "indigo_tech": "#4361EE"
+    },
+    "severity_status": {
+      "critical_high": {
+        "text": "#B91C1C",
+        "bg": "#FEF2F2",
+        "border": "#FCA5A5",
+        "badge_solid": "#DC2626"
+      },
+      "warning_medium": {
+        "text": "#C2410C",
+        "bg": "#FFF7ED",
+        "border": "#FDBA74",
+        "badge_solid": "#EA580C"
+      },
+      "moderate_low": {
+        "text": "#B45309",
+        "bg": "#FEFCE8",
+        "border": "#FDE047",
+        "badge_solid": "#D97706"
+      },
+      "safe_resolved": {
+        "text": "#047857",
+        "bg": "#ECFDF5",
+        "border": "#A7F3D0",
+        "badge_solid": "#059669"
+      },
+      "neutral_info": {
+        "text": "#0369A1",
+        "bg": "#F0F9FF",
+        "border": "#BAE6FD",
+        "badge_solid": "#0284C7"
+      }
+    },
+    "chart_palette": {
+      "cars": "#0284C7",
+      "motorcycles": "#0D9488",
+      "buses": "#D97706",
+      "trucks": "#E11D48",
+      "other": "#64748B",
+      "trend_line": "#0077B6",
+      "critical_trend": "#EF4444"
+    }
+  },
+  "layout_and_navigation": {
+    "sidebar": {
+      "collapsible": true,
+      "width_expanded": "w-64",
+      "width_collapsed": "w-20",
+      "header": "Logo shield/radar icon + 'NIRBHAY DRIVE' with 'TRAFFIC COMMAND' subline",
+      "badge": "LIVE v1.0",
+      "routes": [
+        {
+          "name": "Overview",
+          "path": "/",
+          "icon": "LayoutDashboard",
+          "phase": "1",
+          "status": "active"
+        },
+        {
+          "name": "Live Monitoring",
+          "path": "/live-monitoring",
+          "icon": "Video",
+          "phase": "1",
+          "status": "active"
+        },
+        {
+          "name": "Violations",
+          "path": "/violations",
+          "icon": "AlertTriangle",
+          "phase": "1",
+          "status": "active"
+        },
+        {
+          "name": "Risk Analytics",
+          "path": "/risk-analytics",
+          "icon": "BarChart3",
+          "phase": "2",
+          "status": "placeholder"
+        },
+        {
+          "name": "Safety Alerts",
+          "path": "/safety-alerts",
+          "icon": "ShieldAlert",
+          "phase": "2",
+          "status": "placeholder"
+        },
+        {
+          "name": "Incident Reports",
+          "path": "/incident-reports",
+          "icon": "FileText",
+          "phase": "2",
+          "status": "placeholder"
+        },
+        {
+          "name": "Safety Intervention",
+          "path": "/safety-intervention",
+          "icon": "Siren",
+          "phase": "2",
+          "status": "placeholder"
+        }
+      ],
+      "footer": "System Status: Online | Simulated Mode: Active"
+    },
+    "topbar": {
+      "style": "bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-30",
+      "elements": [
+        "Sidebar Toggle Button",
+        "Current Page Title and Breadcrumb/Subtitle",
+        "Simulated Environment Pill ('SIMULATION DEMO - SENSOR FEED MOCKED')",
+        "Notification Bell with unread counter popup badge",
+        "Operator Profile Placeholder ('Commander S. Rathore | Sector 04')"
+      ]
+    },
+    "content_spacing": "p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto"
+  },
+  "routes_specifications": {
+    "overview": {
+      "metric_cards": [
+        {
+          "id": "total_vehicles",
+          "title": "Total Vehicles Detected",
+          "mock_val": "24,892",
+          "delta": "+12.4% vs last hour",
+          "icon": "Car",
+          "accent_color": "text-sky-600",
+          "bg_light": "bg-sky-50"
+        },
+        {
+          "id": "total_violations",
+          "title": "Total Violations",
+          "mock_val": "342",
+          "delta": "+4.1% peak window",
+          "icon": "AlertOctagon",
+          "accent_color": "text-orange-600",
+          "bg_light": "bg-orange-50"
+        },
+        {
+          "id": "high_risk_incidents",
+          "title": "High-Risk Incidents",
+          "mock_val": "28",
+          "delta": "7 urgent intervention",
+          "icon": "Flame",
+          "accent_color": "text-red-600",
+          "bg_light": "bg-red-50"
+        },
+        {
+          "id": "road_risk_level",
+          "title": "Overall Road Risk Level",
+          "mock_val": "MODERATE",
+          "risk_score": "58 / 100",
+          "icon": "ShieldCheck",
+          "accent_color": "text-amber-600",
+          "bg_light": "bg-amber-50"
+        }
+      ],
+      "visualizations": [
+        {
+          "component": "VehicleCategoryDistribution",
+          "type": "Donut Chart or Stacked Bar (Recharts)",
+          "categories": ["Cars (54%)", "Motorcycles (26%)", "Buses (7%)", "Trucks (10%)", "Other (3%)"]
+        },
+        {
+          "component": "ViolationTrendChart",
+          "type": "Responsive Area/Line Chart (Recharts)",
+          "timespan": "24-Hour Timeline",
+          "metrics": ["All Violations", "High-Risk Events"]
+        }
+      ],
+      "sub_sections": [
+        {
+          "component": "RecentViolationsTable",
+          "columns": ["Vehicle ID", "Category", "Violation Type", "Severity", "Time", "Action"],
+          "rows_count": 5
+        },
+        {
+          "component": "RecentSafetyAlertsPanel",
+          "type": "Live feed of prioritized alerts with pulse indicators and quick acknowledgement"
+        }
+      ]
+    },
+    "live_monitoring": {
+      "scene_selector": [
+        {
+          "id": "cam_junction_01",
+          "name": "Camera 01 - Outer Ring Expressway (Lane 1-4)",
+          "location": "North Corridor Km 14.2",
+          "status": "Online (Simulated 30 FPS)",
+          "type": "highway"
+        },
+        {
+          "id": "cam_junction_02",
+          "name": "Camera 02 - Central City Arterial Junction",
+          "location": "Sector 9 Metro Intersection",
+          "status": "Online (Simulated 30 FPS)",
+          "type": "intersection"
+        },
+        {
+          "id": "cam_junction_03",
+          "name": "Camera 03 - South Flyover Cloverleaf Merging",
+          "location": "East Hub Bypass Exit",
+          "status": "Online (Simulated 30 FPS)",
+          "type": "cloverleaf"
+        }
+      ],
+      "canvas_viewport": {
+        "description": "Crisp static traffic scene photo with simulated bounding boxes, vehicle category labels, speed readouts, lane markers, and blinking danger boundary for violating vehicles.",
+        "hud_overlay_elements": [
+          "Camera ID / Timecode (e.g., CAM-01 | 2026-12-14 14:32:08.41 UTC+5:30)",
+          "FPS counter (29.8 FPS Simulated)",
+          "Bounding boxes with ID tags: #V-4021 [CAR] 68 km/h (Normal - Cyan)",
+          "Bounding box with Violation tag: #V-9104 [TRUCK] 84 km/h (LANE DEPARTURE - Flashing Red)",
+          "Lane Guideline overlays (Lane 1, Lane 2, Lane 3, Shoulder)",
+          "Prominent Disclaimer Badge: 'SIMULATION DEMONSTRATION ONLY — STATIC TEST SCENE — NO LIVE AI/CV HOOKED'"
+        ]
+      },
+      "detection_events_sidebar": {
+        "description": "Right-hand live event stack updating with detected vehicle telemetry, lane occupation stats, violation triggers, and quick snapshot capture."
+      }
+    },
+    "violations": {
+      "search_and_filters": {
+        "search_input": "Search by Vehicle ID (e.g. DL-04-AB-3921) or Incident ID (e.g. INC-8092)",
+        "filter_type": ["All Types", "Improper Lane Usage", "Unsafe Lane Change", "Lane Departure", "Risky Merging"],
+        "filter_severity": ["All Severities", "Critical", "High", "Medium", "Low"],
+        "filter_status": ["All Statuses", "Under Review", "Flagged", "Resolved", "Dismissed"]
+      },
+      "table_columns": [
+        "Incident ID",
+        "Vehicle ID & Plate",
+        "Vehicle Category",
+        "Location / Cam ID",
+        "Timestamp",
+        "Violation Type",
+        "Severity Badge",
+        "Status",
+        "Actions (Inspect Modal)"
+      ],
+      "incident_detail_modal": {
+        "title": "Incident Intelligence Report",
+        "contents": [
+          "Vehicle ID, Make/Model estimate, Category",
+          "Violation class, timestamp, GPS coordinate, Camera ID",
+          "Simulated frame snapshot crop with bounding box preview",
+          "Risk assessment score and velocity reading",
+          "Audit trail and status toggle (Review, Flag, Resolve)"
+        ]
+      }
+    },
+    "phase_2_placeholders": {
+      "pages": [
+        {
+          "route": "/risk-analytics",
+          "title": "Risk Analytics",
+          "description": "Predictive collision likelihood heatmaps, corridor risk scores, and temporal accident modeling."
+        },
+        {
+          "route": "/safety-alerts",
+          "title": "Safety Alerts",
+          "description": "Automated broadcast rules, SMS/VMS roadside variable sign integrations, and multi-agency dispatch."
+        },
+        {
+          "route": "/incident-reports",
+          "title": "Incident Reports",
+          "description": "Comprehensive legal audit logs, automated PDF export for transport authorities, and evidence archives."
+        },
+        {
+          "route": "/safety-intervention",
+          "title": "Safety Intervention",
+          "description": "Dynamic variable speed limits, automated signal timing adjustments, and highway patrol routing."
+        }
+      ],
+      "ui_treatment": "Clean command-card with 'Coming in the next development phase (Phase 2 Roadmap)' banner, feature preview pill badges, architectural readiness blueprint, and back-to-dashboard navigation."
+    }
+  },
+  "mock_data_architecture": {
+    "file_path": "/app/frontend/src/data/mockTrafficData.js",
+    "structure": {
+      "systemStats": "Vehicle counts, violation totals, high-risk counts, system uptime, active cameras",
+      "categoryDistribution": "Breakdown with counts and percentages",
+      "trendData": "Hourly trend points for violations and risk score",
+      "violationsList": "Array of 25+ realistic incident objects with complete telemetry",
+      "activeAlerts": "Array of real-time alerts with severity level and suggested action",
+      "camerasList": "Array of 3 monitoring scenes with static imagery and camera metadata"
+    },
+    "api_integration_doc": "/app/frontend/API_INTEGRATION.md"
+  },
+  "image_urls": {
+    "highway_scene_primary": {
+      "url": "https://images.unsplash.com/photo-1566071613931-99d5ca1d1d74?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHwyfHxoaWdod2F5JTIwdHJhZmZpYyUyMGNhbWVyYXxlbnwwfHx8fDE3OTY1NDU1MDd8MA&ixlib=rb-4.1.0&q=85",
+      "category": "Live Monitoring - Expressway Primary Feed",
+      "description": "High-angle clear daylight highway with defined multi-lane traffic, ideal for vehicle bounding box overlays."
+    },
+    "intersection_scene_secondary": {
+      "url": "https://images.unsplash.com/photo-1567563549378-81212b9631e4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTV8MHwxfHNlYXJjaHwyfHxjaXR5JTIwcm9hZCUyMGludGVyc2VjdGlvbiUyMHRyYWZmaWN8ZW58MHx8fHwxNzk2NTQ1NTA3fDA&ixlib=rb-4.1.0&q=85",
+      "category": "Live Monitoring - City Junction Secondary Feed",
+      "description": "Aerial intersection perspective showing directional turn lanes and complex vehicle positioning."
+    },
+    "overhead_cloverleaf_tertiary": {
+      "url": "https://images.unsplash.com/photo-1519994007676-baabab4bf574?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTV8MHwxfHNlYXJjaHwyfHxoaWdod2F5JTIwb3ZlcmhlYWQlMjB0cmFmZmljJTIwYWVyaWFsfGVufDB8fHx8MTc5NjU0NTUxMXww&ixlib=rb-4.1.0&q=85",
+      "category": "Live Monitoring - Freeway Bypass Feed",
+      "description": "Top-down aerial view of highway lanes with vehicles, excellent for lane boundary visualization."
+    }
+  },
+  "visual_enhancers": {
+    "hud_elements": "Monospace coordinates, blinking live indicator (green ping), 1px crisp technical border frames, subtle grid ticks",
+    "disclaimer_banner": "High-contrast warning banner highlighting frontend prototype & simulated data with no live camera AI claims",
+    "card_corners": "Tailwind rounded-lg with 1px border-slate-200, crisp shadow-sm on hover with border-slate-300",
+    "badge_styling": "Pill-shaped with font-mono text-xs uppercase px-2.5 py-0.5 border"
+  },
+  "accessibility_and_testing": {
+    "test_id_rules": "All interactive buttons, inputs, tabs, modal close triggers, and key stats MUST have data-testid in kebab-case (e.g. data-testid='sidebar-toggle', data-testid='stat-total-vehicles', data-testid='violation-search-input')",
+    "contrast_standards": "WCAG AA compliant contrast ratio (minimum 4.5:1 for normal text). Dark navy sidebar uses text-slate-100/text-slate-300 on #0A1128."
+  },
+  "instructions_to_main_agent": [
+    "Build the dashboard using React JS (.js / .jsx) inside /app/frontend.",
+    "Implement the collapsible Dark Navy sidebar and light neutral content layout.",
+    "Implement the 7 working routes with React Router (Overview, Live Monitoring, Violations as fully functional; remaining 4 as detailed Phase 2 Roadmap preview cards).",
+    "Create centralized mock data file /app/frontend/src/data/mockTrafficData.js with rich realistic incidents and telemetry.",
+    "Include /app/frontend/API_INTEGRATION.md describing backend schema and replacement endpoints.",
+    "Include high-fidelity vehicle detection HUD overlays on the static scene in Live Monitoring with toggleable camera angles.",
+    "Provide search, multi-filter, column sorting, and incident detail modal in Violations page.",
+    "Ensure all elements carry data-testid attributes for automated test verification."
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "summary": "Phase 2 frontend-only review on public URL (desktop 1920, tablet 768, mobile 390). All 7 sidebar routes render correct pages, no 'Coming in next phase' placeholders, zero console/page errors. Phase 1 regression passes (overview hero + 4 stats + charts + 5 recent violations + 4-item alert feed with Manage link; CAM-01..03 switching incl. mobile; digital twin; violations filters/modal close button + Escape). Iteration-1 defects (mobile modal close behind topbar, mobile camera tabs hidden) are FIXED. Risk Analytics, Safety Alerts, Incident Reports and Safety Intervention all functionally pass every requested check; only minor UX/cosmetic issues found.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Incident report modal risk hero", "issue": "Risk score renders as tiny '91' followed by large '/100'. RCA: rule `.report-hero span{display:block;font-size:9px}` (phase2.css L37) is too broad and matches the wrapper <span style='display:contents'> the preview visual-editor injects around {selected.riskScore}. May not reproduce in a production build, but selector should be scoped (e.g. `.report-hero > div > span`) or the label given its own class.", "selector": "[data-testid='report-risk-score']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Overview alerts feed / Safety Alerts list", "issues": ["Alerts are listed in seed order ALT-112 -> ALT-101, so the Overview 'recent alerts' feed shows the 4 OLDEST Low/already-read alerts (12:17-13:55) instead of the latest Critical unread ones (ALT-104 14:32). Sort by timestamp desc (and/or unread/severity first)."]},
+      {"screen": "Safety Alerts details modal", "issues": ["Read alerts show a 'RESOLVED' status badge (modal-alert-read) and unread show 'FLAGGED' - read state is not incident resolution; misleading (e.g. ALT-103 -> INC-8087 is 'Under Review'). Use a Read/Unread chip."]},
+      {"screen": "Risk Analytics severity donut", "issues": ["Legend order is Critical, High, Low, Medium (alphabetical) rather than severity order."]},
+      {"screen": "Safety Intervention (No intervention preset)", "issues": ["Shows '−0 pts' and '−0' for reductions; render '0' without minus sign."]},
+      {"screen": "Incident Reports", "issues": ["'Exported N incidents to CSV' notice never auto-dismisses."]},
+      {"screen": "Safety Alerts mobile 390", "issues": ["Filter selects do not span full filter-bar width (approx 190px) leaving uneven right gap."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/frontend_phase2_regression.py", "/app/tests/frontend_regression.py"],
+  "action_items": [
+    "Sort alerts by timestamp desc (Overview feed should show latest/critical alerts)",
+    "Replace Resolved/Flagged badge in alert modal with Read/Unread",
+    "Scope `.report-hero span` CSS so risk score number is not shrunk",
+    "Optional polish: severity legend order, '−0' display, auto-dismiss export notice, mobile select widths"
+  ],
+  "critical_code_review_comments": [
+    "Modal (Phase2Kit) useEffect depends on inline onClose, so the keydown listener/body overflow effect re-runs every parent render; wrap onClose in useCallback or use a ref.",
+    "ViolationsPage still uses its own inline modal markup instead of the shared Modal - duplicated logic (Escape handling etc.).",
+    "alertStore state is module-level (session only) - fine for mock, documented in banner."
+  ],
+  "verified_details": {
+    "risk_analytics": "24h=58 MEDIUM 342 violations; 7d=55 / 2,189; 30d=53 / 8,721; trend points 8/7/10; severity 4 sectors, road 5 bars, category 4 bars, 5 vehicle cards; tooltips on area, bar, pie, category; all 5 risk-sort-* toggle asc/desc correctly; explanations present; banner visible",
+    "safety_alerts": "12 cards, 8 unread; severity filters 3 each; Unread 8/Read 4; search INC-8092->ALT-104, merge->5, zzz->empty state; mark read updates chip, unread and bell; dismiss removes and shows Restore; details modal marks read, closes via button and Escape; Open INC-8092 navigates to /incident-reports?incident=INC-8092 with modal open; dismissing ALT-112 removes it from Overview feed; restore + mark all read (bell hidden, button disabled)",
+    "incident_reports": "12 rows; search/4 filters/clear; all 8 sort headers both directions (severity by rank); modal fields 11, evidence placeholder, risk explanation, URL param; close/Escape clear param; back button reopens; invalid id no modal; window.print called once; export CSV filtered Critical -> header+3 rows filename nirbhay-drive-incidents-3.csv; all -> 12 rows; single -> 1 row; export disabled when 0 results",
+    "safety_intervention": "Full 48/10 Medium 41%/58%; baseline 82/24 High + no-intervention-note; markings 71/19 High 13%/21%; infrastructure 64/16; behaviour 66/18; manual toggles consistent and preset highlight syncs; reasons list and contribution chart update; tooltip works",
+    "responsive": "390 and 768: no page horizontal overflow on 5 pages; tables scroll inside .table-scroll; all modal close buttons unobstructed and functional",
+    "data_consistency": "342 == Overview total; 58 Medium == Overview risk; NH-48 82 == intervention baseline 82; 28 High/Critical == Overview high-risk 28"
+  },
+  "updated_files": ["/app/tests/frontend_phase2_regression.py"],
+  "success_rate": {"backend": "N/A", "frontend": "100% functional (minor cosmetic issues only)"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All checks executed via browser_automation tool. /app/tests/frontend_phase2_regression.py consolidates them but python playwright is not installed in container (ModuleNotFoundError) - run via browser tool or install playwright. Window.print and CSV were verified by stubbing window.print and wrapping URL.createObjectURL to read blob text."
+}
