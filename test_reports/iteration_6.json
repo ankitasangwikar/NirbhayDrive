@@ -1,0 +1,29 @@
+{
+  "summary": "Checked the two fixes against the temp backend (8002, DB nirbhay_runtime_test) and the static frontend (5000). FIX 1 (SSE graceful shutdown) PASS. The process exited 0.57s, 0.44s and 0.68s after SIGTERM, each time with SSE clients connected: the browser alone, the browser plus 2 curl clients, and after 4 curl clients were started and killed and 3 Playwright pages were opened and closed. The log shows 'Shutting down / Waiting for application shutdown / Application shutdown complete / Finished server process' and no 'Waiting for connections to close'. Both curl clients exited with code 0. After a restart the browser reconnected in 2.6s (SSE requests on the page: 1 initial + 1 reconnect) and live-event-count went 1 -> 2 after a POST. FIX 2 (status dot): colours and labels are correct, but the offline state shows late. Online: class 'status-dot', bg rgb(16, 217, 160), 'Backend online', no banner. Offline: class 'status-dot offline', bg rgb(239, 68, 68), 'Backend offline', backend-status-banner visible. Recovery: green and 'Backend online' 1.0s after the next successful health check. The delay: after SIGTERM the UI kept showing 'Backend online' with a green dot for 25.7s (run 2), and in run 1 it stayed green for more than 20s until the backend was restarted. The offline state only appears at the next 30s health poll. Sub-tests: 1a PASS for backend exit; its UI part is late (up to 30s). 1b PASS. 1c PASS. 1d PASS. FIX 2 PASS for colours and labels; offline detection delayed. No regression: Overview loads data, and healthy polling is 1 health request per ~30s plus 1 per stream-status change.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AppShell sidebar status (system-status-dot / system-status)", "issue": "When the backend is stopped, the dot stays green and the label 'Backend online' for up to 30s. Measured 25.7s, and more than 20s in another run.", "selector": "[data-testid=system-status-dot]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "SSE error -> health check on shutdown", "issue": "Race: broker.close() ends the SSE streams the moment SIGTERM arrives, so EventSource.onerror fires (status 'offline') and AppShell sends one /api/health. Uvicorn is still finishing in-flight requests, so that check returns 200 OK (logged just before 'Shutting down'). After that, EventSource reconnect attempts every ~3s fail, but streamStatus stays 'offline' and never changes, so the useEffect([streamStatus]) never runs another health check. Offline only shows at the next 30s interval.", "affected_selectors": ["[data-testid=system-status-dot]", "[data-testid=system-status]", "[data-testid=backend-status-banner]"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/tmp/nd/term_timer.py", "/tmp/nd/post_det.sh"],
+  "action_items": [
+    "In AppShell.jsx, make the sidebar notice a SIGTERM-driven offline state quickly. Options: (a) while streamStatus === 'offline' and the last health check was OK, re-check health after a short delay (e.g. 2-3s) or once more, instead of waiting for the 30s poll; or (b) when streamStatus goes to 'offline', run checkHealth with a ~1.5s delay so it lands after uvicorn has stopped listening. Keep it to a single extra check so the 'one health request per poll' rule still holds."
+  ],
+  "critical_code_review_comments": [
+    "live_events.py: the monkeypatch on uvicorn Server.handle_exit works and the _closes_sse guard prevents double wrapping. It depends on uvicorn internals, so it would break silently if uvicorn renames handle_exit. Consider a test that asserts the patch was applied.",
+    "EventBroker.close() sets _closed permanently. That is fine for the process lifetime, but in tests/reloads inside the same process the broker never reopens.",
+    "useLiveEvents: onerror always sets 'offline' even while the browser is auto-reconnecting, and there is no further state change while retries fail. That is why health is not re-checked (see the integration issue)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "80% (status colours and labels correct; offline detection delayed up to 30s)"},
+  "seed_data_creation": "Posted 3 TEST detections (vehicle_id TEST_veh_0, TEST_veh_c1, TEST_veh_c2; camera TEST_cam) to dev DB nirbhay_runtime_test. There is no delete endpoint, so they remain.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Helpers: /tmp/nd/term_timer.py sends SIGTERM through backend_ctl.sh stop and polls pgrep every 50ms, printing the exit time (it SIGKILLs after 15s if needed). /tmp/nd/post_det.sh <suffix> POSTs a valid test detection. The browser_automation tool can call subprocess for these. The backend was left running (pid 5597) on 8002 and is healthy. To retest the UI delay: open '/', run term_timer, then time how long until system-status reads 'Backend offline'. It should be a few seconds, not up to 30s.",
+  "rca of the issue": "Reproduced twice. A health request fired at the moment of the stop (t=4.7s) returned 200. Then /live/events retries ran every 3s with no health check until the 30s interval (t=30.2s, request failed), when the label flipped to offline. Cause: the SSE stream now ends gracefully before the HTTP server stops, so the single onerror-triggered health check wins the race against shutdown."
+}

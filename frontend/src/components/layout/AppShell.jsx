@@ -29,9 +29,9 @@ export default function AppShell() {
     .catch((err) => setHealth({ loading: false, error: errorMessage(err), data: null })), []);
   useEffect(() => { if (streamStatus !== "connecting") checkHealth(); }, [streamStatus, checkHealth]);
   useEffect(() => {
-    const timer = setInterval(checkHealth, health.error ? 10000 : 30000);
+    const timer = setInterval(checkHealth, streamStatus === "offline" ? 3000 : health.error ? 10000 : 30000);
     return () => clearInterval(timer);
-  }, [health.error, checkHealth]);
+  }, [health.error, streamStatus, checkHealth]);
   const backendProblem = health.error || (health.data && health.data.database !== "connected" ? "The backend database is disconnected." : null);
   const current = navigation.find((item) => item.path === location.pathname)?.label || "Command Centre";
 
