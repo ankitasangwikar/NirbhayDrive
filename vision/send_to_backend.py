@@ -27,7 +27,7 @@ INCIDENT_TYPE = {"LANE_DEPARTURE": "lane_departure", "UNSAFE_LANE_CHANGE": "lane
 
 def post(base_url, path, body):
     req = urllib.request.Request(f"{base_url.rstrip('/')}/api{path}", data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"}, method="POST")
+                                 headers={"Content-Type": "application/json", "User-Agent": "nirbhay-vision-sender/1.0"}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             return json.loads(resp.read())
