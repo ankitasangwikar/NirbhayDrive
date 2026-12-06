@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAlerts } from "@/data/alertStore";
-import { useApi } from "@/hooks/useApi";
+import { useLiveEvents } from "@/hooks/useLiveEvents";
+import { errorMessage } from "@/services/api";
 import { getHealth } from "@/services/trafficService";
 import { SimBanner } from "@/components/common/Phase2Kit";
 import { AlertTriangle, BarChart3, Bell, ChevronLeft, FileText, LayoutDashboard, Menu, Radar, ShieldAlert, Siren, Video, X } from "lucide-react";
@@ -21,7 +22,17 @@ export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const unreadCount = useAlerts().filter((a) => !a.read && !a.dismissed).length;
-  const health = useApi(getHealth, []);
+  const { status: streamStatus } = useLiveEvents();
+  const [health, setHealth] = useState({ loading: true, error: null, data: null });
+  const checkHealth = useCallback(() => getHealth()
+    .then((data) => setHealth({ loading: false, error: null, data }))
+    .catch((err) => setHealth({ loading: false, error: errorMessage(err), data: null })), []);
+  useEffect(() => { if (streamStatus !== "connecting") checkHealth(); }, [streamStatus, checkHealth]);
+  useEffect(() => {
+    if (!health.error) return undefined;
+    const timer = setInterval(checkHealth, 10000);
+    return () => clearInterval(timer);
+  }, [health.error, checkHealth]);
   const backendProblem = health.error || (health.data && health.data.database !== "connected" ? "The backend database is disconnected." : null);
   const current = navigation.find((item) => item.path === location.pathname)?.label || "Command Centre";
 

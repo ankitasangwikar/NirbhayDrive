@@ -1,13 +1,17 @@
 import { AlertOctagon, ArrowRight, Car, Flame, ShieldCheck } from "lucide-react";
+import { useEffect } from "react";
 import { Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Link } from "react-router-dom";
 import { heroBoxes, riskLevel, trafficImages, violationTrends } from "@/data/mockTrafficData";
 import { useAlerts, useAlertsStatus, alertActions } from "@/data/alertStore";
 import { useApi } from "@/hooks/useApi";
+import { onLiveEvent } from "@/hooks/useLiveEvents";
 import { getOverview } from "@/services/trafficService";
 import { DataState } from "@/components/common/DataState";
 import { TrafficScene } from "@/components/common/TrafficScene";
 import { PanelHeader, StatusBadge } from "@/components/common/StatusBadge";
+
+const REFRESH_EVENTS = ["detection.created", "incident.created", "incident.updated", "risk.assessed"];
 
 const buildCards = ({ summary, risks }) => {
   const { HIGH, CRITICAL } = summary.risk_counts;
@@ -21,7 +25,13 @@ const buildCards = ({ summary, risks }) => {
 };
 
 export default function OverviewPage() {
-  const { data, loading, error, reload } = useApi(getOverview, []);
+  const { data, loading, error, reload, refresh } = useApi(getOverview, []);
+  useEffect(() => {
+    let timer;
+    const schedule = () => { clearTimeout(timer); timer = setTimeout(refresh, 1000); };
+    const unsubscribe = REFRESH_EVENTS.map((type) => onLiveEvent(type, schedule));
+    return () => { clearTimeout(timer); unsubscribe.forEach((off) => off()); };
+  }, [refresh]);
   const alerts = useAlerts().filter((a) => !a.dismissed).slice(0, 4);
   const alertStatus = useAlertsStatus();
   const distribution = data?.distribution || [];
