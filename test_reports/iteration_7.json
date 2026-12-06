@@ -1,0 +1,18 @@
+{
+  "summary": "Rechecked the AppShell offline-detection fix from iteration 6 against the static build on 5000 (main.4f84300c.js contains offline\"===s?3e3:c.error?1e4:3e4) and the temp backend on 8002. PASS. Cycle 1 on '/': before the stop the label was 'Backend online', the dot had class 'status-dot' with bg rgb(16,217,160), and there was no banner. After backend_ctl.sh stop, the label read 'Backend offline', the dot had class 'status-dot offline' with bg rgb(239,68,68), and backend-status-banner was visible after 3.03s, without a reload. Recovery: the backend answered 0.81s after start and the UI was back to online, green, with no banner 1.25s later (2.06s after start). Cycle 2 on /violations: offline after 3.12s; the backend answered 0.67s after start and the UI was online 1.35s later. While the backend was down (10s window per cycle): 3 /api/health requests, one every 3.00s, plus 3 EventSource retries every 3s. No storm. While healthy, after a fresh reload over 66s: 1 /api/live/events request (one EventSource), 1 initial health check (stream status change) plus 30s polls at t=30.3s and t=60.3s, 0 extra requests. 'Checking backend' never appeared during either cycle (labels sampled every 100ms: only online/offline). The backend was left running (pid 5987, healthy).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "useLiveEvents: if /api/live/events ever answers with a non-200 or a wrong content-type while /api/health is OK, EventSource closes for good (readyState CLOSED). streamStatus then stays 'offline' forever, so AppShell polls health every 3s indefinitely and the live feed never reconnects. Not seen in this test (connection refused keeps EventSource retrying). Consider checking source.readyState === EventSource.CLOSED in onerror and calling reconnectLive() with a backoff.",
+    "The interval effect depends on health.error, which is a string. If the error message text changes between failures, the interval timer is reset each time. This is harmless at 3s/10s, but comparing on a boolean (!!health.error) would be more stable."
+  ],
+  "updated_files": ["/app/test_reports/iteration_7.json"],
+  "success_rate": {"backend": "n/a (not in scope)", "frontend": "100%"},
+  "seed_data_creation": "None created in this iteration.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The browser_automation tool can drive /tmp/nd/backend_ctl.sh via subprocess. Timings: offline 3.0-3.1s after SIGTERM; recovery about 1.3s after the backend becomes reachable. Healthy: 1 SSE request plus 1 health request per 30s. Backend left running on 8002.",
+  "rca of the issue": "Iteration 6 delay fixed: while streamStatus is 'offline' the poll runs every 3s, so the first failed check after uvicorn stops listening lands within about 3s."
+}
