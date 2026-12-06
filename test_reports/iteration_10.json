@@ -1,0 +1,20 @@
+{
+  "summary": "Re-verified iteration 9 CHECK 3 on the real preview stack: PASS. The User-Agent fix in send_to_backend.py post() ('nirbhay-vision-sender/1.0') clears the Cloudflare 1010 block. The Overview was opened first and showed the baseline: 'Backend online', 0 vehicles / 0 detections / 0 incidents / NO DATA. The exact command `python3 /app/vision/send_to_backend.py /tmp/nd/e2e_out/highway_720p_annotated_records.json --backend-url <URL> --camera-id CAM-VIDEO-1` was run with no wrapper (launched in the background after a 30 s delay while the page was open). Exact output: 'detections sent: 1469 of 1469 records (0 skipped: degenerate box)' / '  inc_e50a1b7e30f54905 LANE_DEPARTURE track 34: risk 25 LOW alert_created=False' / 'incidents created: 1, risk assessed: 1, risk skipped: 0, alerts created: 0' / exit 0. Mongo (read-only): detections 1469, incidents 1 (lane_departure, ['highway_720p:34'], risk 25 LOW), risk_assessments 1, alerts 0. There are 19 distinct vehicle_ids, camera_id is ['CAM-VIDEO-1'], and there are no duplicates. /tmp/nd/risk.log has exactly one new 'POST /api/v1/assess HTTP/1.1 200 OK' (line 60; line 51 is the earlier iteration-9 run). The already-open Overview updated in about 30 s with no reload (URL unchanged): 19 vehicles, '1,469 detections recorded', 1 incident (1 open), 0 high-risk, LOW '25 / 100 average risk score'. Recent violations row: inc_e50a1b7e30f54905 highway_720p:34 Lane departure LOW Video highway_720p. Distribution: Trucks 23%, Cars 77%, Buses 0%. /violations shows 1 row for inc_e50a1b7e30f54905, Lane departure LOW FLAGGED.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Violations Category column", "issue": "Still 'Not recorded' even though the linked detections are cars (carried over from iterations 8 and 9; not in scope).", "affected_selectors": ["[data-testid^='violation-row-']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/tmp/nd/iter10_send.log"],
+  "action_items": ["None for CHECK 3. Optional carried-over item: fill the vehicle category from the linked detections. The Risk Engine on 8003 is still a manual process and not supervised."],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Through the sender into nirbhay_drive: 1469 detections (CAM-VIDEO-1, highway_720p:*), incident inc_e50a1b7e30f54905 and 1 risk assessment. No alerts. Left in place; no /app files modified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "CHECK 3 now passes with the plain sender command. risk.log assess lines: 51 (iteration 9) and 60 (iteration 10). Services were left running."
+}
