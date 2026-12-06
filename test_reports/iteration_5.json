@@ -1,0 +1,38 @@
+{
+  "summary": "Re-check of ISSUE 1 (backend recovery) only, after the AppShell health-poll fix. Tested with Playwright on the real UI on the TEMP stack (frontend 127.0.0.1:5000, backend 127.0.0.1:8002), with the backend controlled by /tmp/nd/backend_ctl.sh. ALL 4 SCENARIOS PASS. No files changed and no data created. The backend is left RUNNING as a single process (pid 4371) and /api/health is ok.",
+  "issue_1_results": {
+    "scenario_a_api_down_sse_alive": "PASS. Page loaded at t=0 and showed 'Backend online' with no banner. `stop` (SIGTERM) ran at t=3.1s. The uvicorn process lingered as expected (pgrep still showed pid 3977) and the SSE socket stayed open, so there was no new /live/events request. The 30s poll fired at t=30.1s, and 'Backend offline' plus backend-status-banner ('Cannot reach the backend Live data may be unavailable.') appeared 27.1s after stop. Health requests: t=0.2 (mount), 30.1, then 40.1 and 50.1 while down (10s interval confirmed). The status history was only online -> offline -> online, so 'Checking backend' never appeared.",
+    "scenario_a_recovery": "PASS. `kill` ran at t=55.4s, which gave a health check at 55.4 from the SSE status change. `start` ran at t=55.9s. SSE reconnected and health was rechecked at t=58.4s, and 'Backend online' with the banner removed came 2.8s after start, with no reload.",
+    "scenario_b_clean_outage_violations": "PASS on /violations. `kill` at t=3.1s gave 'Backend offline' plus the banner 0.2s later. `start` at t=6.3s gave 'Backend online' with the banner gone 2.9s later. The URL stayed on /violations and there was no reload. History was online -> offline -> online with no 'Checking backend'.",
+    "steady_state": "PASS. Over a 65s healthy window (t=10.2 to 75.2s) the browser sent exactly 2 GET /api/health requests (t=39.1 and 69.1, 30s apart, with the interval restarted from the recovery check at 9.1) and 0 SSE reconnects. A MutationObserver saw no status-text changes and no banner appearance, so there was no flicker and no request storm."
+  },
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/live/events + uvicorn shutdown", "issue": "Still present (backend, not in scope): SIGTERM leaves uvicorn lingering while an SSE client is connected (pid 3977 survived `stop`). The frontend now detects this case correctly via the 30s poll, but the process only exits on SIGKILL."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Sidebar footer system-status", "issues": ["Carry-over: the .status-dot stays green while it reads 'Backend offline' (seen in the offline screenshot)."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional (carry-over): make the status-dot colour follow health state",
+    "Optional (carry-over, backend): end the SSE generator on shutdown so SIGTERM exits cleanly"
+  ],
+  "critical_code_review_comments": [
+    "AppShell polling: when healthy, the worst-case detection time for an API-down-but-SSE-alive outage is about 30s plus the request timeout, because the interval phase is tied to the last health.error change. This is acceptable for the ~35s requirement.",
+    "The interval effect depends on health.error (a string). If the error message text changes between failures, the interval is restarted. This is harmless."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not in scope", "frontend": "4/4 PASS (Issue 1)"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The browser_automation tool can call subprocess.run(['sh','/tmp/nd/backend_ctl.sh', action]). The backend is left running as a single process on 8002. ISSUE 1 and ISSUE 2 both pass now.",
+  "rca of the issue": "The previous gap (health checked only when the SSE status changed) is fixed by the unconditional setInterval in AppShell (30s healthy, 10s in error). This was verified at runtime with the lingering-SIGTERM scenario."
+}
