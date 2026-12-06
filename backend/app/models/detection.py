@@ -10,6 +10,7 @@ LanePosition = Literal["left", "center", "right", "unknown"]
 ViolationType = Literal[
     "none", "lane_departure", "wrong_way", "overspeeding", "signal_violation",
     "tailgating", "unsafe_lane_change", "other",
+    "prohibited_crossing", "heavy_vehicle_restricted_lane", "prohibited_region",
 ]
 
 
