@@ -1,17 +1,15 @@
-# NIRBHAY DRIVE PRD
+# NIRBHAY DRIVE - PRD / status
 
-## Problem statement
-Frontend-only road-safety command-centre prototype (React/CRACO, Tailwind, Recharts, Lucide, React Router). No backend, DB, auth or real CV/AI. All data is simulated mock data in `src/data/mockTrafficData.js` (replaceable via services, see `frontend/API_INTEGRATION.md`).
+Road-safety platform: vision (YOLO11n + ByteTrack) -> central FastAPI backend (MongoDB) -> risk engine -> React dashboard.
 
-## Implemented
-- Phase 1 (2026-12): Overview, Live Monitoring (static scenes + simulated overlays), Violations (search/filter/sort/modal).
-- Phase 2 (2026-12): 3D-style SVG isometric intersection + vehicle illustrations (`components/three-d/IsoScene.jsx`), depth styling (`phase2.css`); Risk Analytics (date ranges, gauge, trend, severity, road, vehicle, category, hotspot table with explanations); Safety Alerts (filters, search, mark read, dismiss/restore, modal, shared store `data/alertStore.js` feeding header badge + Overview); Incident Reports (filters, sort, details modal via `?incident=`, print layout, CSV export); Safety Intervention (presets + toggles, before/after cards, bar charts, explainable reasons).
-- Design transformation (2026-12): dark glassmorphism design system (`theme.css`), realistic stock traffic photos with simulated CV detection boxes (`components/common/TrafficScene.jsx`), photo vehicle cards, evidence image frames; isometric SVG scenes removed.
-- Data consistency: 342 violations / score 58 / NH-48 Merge 82 shared across Overview, Risk, Intervention.
-- Tested: iteration_2.json and iteration_3.json (functional pass; visual/responsive fixes applied).
+## Done
+- Frontend wired to backend (services/api.js, trafficService.js, useApi, useLiveEvents SSE singleton, alertStore with rollback). Simulated sections keep SIMULATED labels.
+- Overview live refresh on SSE, health recheck + status dot, backend SSE graceful shutdown (live_events.py).
+- Vision -> backend: vision/send_to_backend.py (detections, incidents, risk assess); backend ViolationType extended with 3 vision rule types.
+- E2E verified on isolated DB nirbhay_e2e_test (test_reports/iteration_4..8.json).
 
-## Known limitations
-All data simulated; alert state session-only; print uses browser print dialog.
-
-## Backlog
-P1: service layer + real API; P2: real video/CV, auth, persistence.
+## Remaining
+- Speed/gap/TTC are ESTIMATED (uncalibrated 0.05 m/px); real camera calibration needed.
+- Sender: unknown vision violation types return HTTP 422 (map to "other"); lead vehicle = nearest tracked vehicle.
+- Category/speed/lane show "Not recorded"; live feed counts per-frame lane_departure records.
+- Risk Analytics, Safety Intervention, trend chart, cameras remain simulated; no backend .env in preview (supervisor backend runs the template server.py).
