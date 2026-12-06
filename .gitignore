@@ -31,6 +31,9 @@ dist/
 dist
 
 # Environment files (comprehensive coverage)
+
+*token.json*
+*credentials.json*
 .env
 .env.*
 *.env
@@ -67,6 +70,9 @@ dump.rdb
 # Python
 __pycache__/
 *pyc*
+venv/
+.venv/
+
 .pytest_cache/
 venv/
 .venv/
@@ -103,6 +109,32 @@ memory/test_credentials.md
 # Mobile development
 android-sdk/
 
+# overlay black-box crash/user-report dumps — session data, never history
+**/.emergent/recordings/
+frontend/node_modules/.cache/default-development/1.pack
+# Secrets, keys, passwords, and environment files
+.env
+.env.*
+*.env
+!.env.example
+!**/.env.example
+credentials.json
+*credentials*
+*token.json*
+*secret*
+*password*
+secrets/
+.secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+.credentials
+.gitconfig
 # Testing workspace artifacts
 /tests/test-results/
 

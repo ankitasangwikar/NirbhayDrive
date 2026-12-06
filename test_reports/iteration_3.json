@@ -1,0 +1,42 @@
+{
+  "summary": "Frontend-only review of the dark glassmorphism re-theme on the public URL at 1920, 820 and 390 px. All 7 sidebar routes load and nav clicks work. No console errors, no page errors and no failed or 4xx image requests. All 9 photos load (hero, CAM-01..03, 5 vehicle photos, 2 intervention scenes, evidence frames). An automated scan of every page found no light/white panels and no dark text on dark backgrounds. All chart tooltips checked are dark (rgba(8,15,34,.95)) with light text. Functional regression passed everywhere: Overview (6 hero boxes in the code, 4 stats, 5 recent rows, 4 alerts, Manage link, hero-intervention-link goes to /safety-intervention); Live Monitoring (CAM-01/02/03 switch image, boxes and telemetry); Violations (search, 3 filters, all 8 sort columns, clear, modal with evidence image, closes with X and with Esc, also at 390); Risk Analytics (24h 58/342, 7d 55/2,189, 30d 53/8,721, sorting, tooltips); Safety Alerts (newest first, search, severity and read filters, mark read, dismiss + restore, mark all read, bell 8->7->6->hidden, details modal, open-incident goes to ?incident=INC-8092 and the modal opens); Incident Reports (filters, 8 sorts, modal with evidence image, print calls window.print, CSV export gives header + 3 filtered rows, single export works); Safety Intervention (Full 48/10 Medium, -34 pts, 41%; none 82/24; markings 71/19; individual toggles work; red/green boxes update). One responsive defect remains: horizontal page overflow on Live Monitoring at 820px. I fixed one visual bug (risk score digits in the modal shrank to 10px).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LiveMonitoringPage camera stage (tablet 820px)", "issue": "The page scrolls sideways: scrollWidth is 962 on an 820 viewport. The camera stage is 675px wide in a column of about 530px, so the right edge of the image, the timestamp and the detection labels are cut off. Root cause in App.css: `.camera-stage{aspect-ratio:16/9;min-height:380px}` (from the max-width:1100px media rule) forces width = 380*16/9 = 675px. In addition, `.monitor-grid{grid-template-columns:1fr}` at <=1100px lets the column grow. Fix: use `minmax(0,1fr)` and drop the min-height (or the aspect-ratio) at that breakpoint.", "selector": "[data-testid=traffic-camera-stage]", "priority": "MEDIUM"},
+      {"component": "Violations / Alerts modal risk banner", "issue": "FIXED by testing agent. The risk score '91' in '91/100' rendered at 10px while '/100' was 18px. The descendant selector `.modal-alert span{font-size:10px}` also matched the dynamic-value span wrapper inside <strong>. Changed it to `.modal-alert>span` in App.css and theme.css. Other descendant `span` rules (e.g. .alert-card-meta span, .event-summary span) could hit the same thing.", "selector": ".modal-alert strong", "priority": "LOW"},
+      {"component": "Overview hero detection boxes", "issue": "In the code the hero has 6 boxes, but the screenshot shows only 5 tags. Box h3 (UP-16-CQ-7024, top 77%) looks cropped out: .hero-scene is vertically centred and a 3:2 image is taller than the 470px container. Box h6 (DL-08-BX-5126) sits on empty road below a car.", "selector": "[data-testid=overview-3d-hero] .detection-box", "priority": "LOW"},
+      {"component": "Live Monitoring CAM-01 boxes", "issue": "The HR-26-DK-1148 and UP-16-CQ-7024 boxes are adjacent, so their tags and sub-labels overlap: the tag shows 'HR-26-DK-114', and 'TRUCK · 84 K' collides with 'VEHICLE · 71 KM/H'. The 'TRUCK' box on CAM-01 and CAM-02 surrounds a car/SUV.", "selector": "[data-testid=detection-HR-26-DK-1148]", "priority": "LOW"},
+      {"component": "Safety Alerts card meta", "issue": "The Link2 icon in the incident-id span sits on its own line above 'INC-xxxx'. Both the span and the svg compute to display:block, so the span is 27px tall instead of inline.", "selector": ".alert-card-meta span:last-child", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Overview & Risk Analytics line charts", "issues": ["The last x-axis tick '21:00' is clipped to '21:0C' at the right edge (needs right margin / padding)", "The Overview trend tooltip shows raw keys 'highRisk' / 'violations' (no formatter/name props)", "Axis ticks use #64748b on navy: low contrast (about 3.5:1)"]},
+      {"screen": "Safety Intervention", "issues": ["With 'No intervention', the After scene still shows 4 green (safe) boxes while Before shows them cyan. After also differs from Before: 6 red vs 4 red boxes.", "The Unsafe-lane-changes 'After' bar stays green and the improvement cards stay green with a trend-down icon even at 0 pts / 0%", "The contribution chart's Y labels are truncated to 2 words ('Improved lane', 'Better road')", "The scene photo is the CAM-01 expressway, but the hotspot label says 'NH-48 Merge · CAM-03'", "At 390px the box tags (7px) are unreadable and the scene-label overlaps VEH-01"]},
+      {"screen": "Tablet 820 topbar", "issues": ["The page title and breadcrumb wrap onto 2-3 lines ('Live / Monitoring', 'COMMAND CENTRE / PHASE / 2')"]},
+      {"screen": "Incident report modal", "issues": ["The 11 fields in a 3-col grid leave one empty cell with a different (grid-line) background", "Single-incident CSV filename is 'nirbhay-drive-incidents-1.csv' rather than including the incident id"]},
+      {"screen": "Mobile alert modal", "issues": ["The close button shrinks to 26px wide at 390px (it should keep 34px; add flex-shrink:0)"]}
+    ]
+  },
+  "test_report_links": ["/app/tests/frontend_phase2_regression.py"],
+  "action_items": [
+    "Fix the horizontal overflow on Live Monitoring at 769-1100px: .monitor-grid should use minmax(0,1fr), and the .camera-stage min-height/aspect-ratio should not force a 675px width",
+    "Reposition the hero boxes h3 (cropped out) and h6 (on empty road). Space out the CAM-01 HR-26/UP-16 boxes so the labels don't overlap, and correct the 'TRUCK' labels to match the vehicle.",
+    "Make the .alert-card-meta span/svg inline (display:inline-flex) so the link icon sits next to the incident id",
+    "Add right margin to the line charts so '21:00' isn't clipped. Add name props to the Overview Line series and lighten the axis tick colour.",
+    "Safety Intervention polish: keep the baseline After boxes identical to Before, use a neutral colour for the 0-improvement state, show full contribution labels, and align the scene image with the CAM-03 hotspot",
+    "Avoid descendant `span` selectors for label styling (use child `>span`); I already fixed .modal-alert"
+  ],
+  "critical_code_review_comments": [
+    "App.css still holds the light-theme rules, and theme.css overrides them with many !important. The rules are long one-line blobs that are hard to maintain.",
+    "LiveMonitoringPage hardcodes the box layouts per camera inside the page; other scenes keep theirs in mockTrafficData. Move these there too for consistency.",
+    "Violations severity sort uses localeCompare (alphabetical: Critical, High, Low, Medium). Incident Reports appears to use a rank sort, so the two pages are inconsistent.",
+    "Overview chart ticks/strokes are hardcoded light-theme colours (#64748b, #0077b6) in JSX instead of theme tokens"
+  ],
+  "updated_files": ["/app/frontend/src/App.css", "/app/frontend/src/theme.css"],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "96% (all functional checks pass; 1 medium responsive defect plus minor visual issues)"},
+  "seed_data_creation": "None. All data is frontend mock data; alert state changes are session-only.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use the browser tool (Python Playwright isn't installed in the container). Test print and CSV by stubbing window.print and wrapping URL.createObjectURL plus HTMLAnchorElement.click. Alert order is newest first: ALT-104, 103, 102, 101, 110, 105, 108, 106, 107, 111, 109, 112. Intervention toggle testids are intervention-markings/-signage/-warnings/-enforcement; filter out intervention-simulation-banner and the -combinations-* ids. Re-check Live Monitoring at 820px (scrollWidth should be 820). The preview injects span wrappers (data-ve-dynamic) around dynamic JSX values, so descendant span CSS can mis-style values."
+}
